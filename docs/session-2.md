@@ -8,7 +8,7 @@
 - **Testing database:** `tau_sen305_joel_blog_testing`
 - **Record date:** 1 January 2027
 
-This record documents the web application layer (Blade + Bootstrap 5 + vanilla JavaScript, session authentication, author dashboard, post management with ownership, and comments) as it exists in this project. The feature code was **inherited from the reference template** `tau-sen305-holiday-24-10mss054` (see `README.md` and `docs/session-1.md` for the template attribution and reuse method); the project-local work was personalisation, environment setup, and the verification and screenshot evidence recorded here.
+This record documents the web application layer (Blade + Bootstrap 5 + vanilla JavaScript, session authentication, author dashboard, post management with ownership, and comments) as it exists in this project. The feature code was **inherited from the reference template** `tau-sen305-holiday-24-10mss054` (see `README.md` and `docs/session-1.md` for the template attribution and reuse method); the project-local work was personalisation, environment setup, verification and screenshot evidence, plus the post-audit homepage pagination correction recorded in section 11.
 
 ## 1. Environment
 
@@ -27,13 +27,13 @@ This record documents the web application layer (Blade + Bootstrap 5 + vanilla J
 
 The application uses **Blade templates, Bootstrap 5.3.3, and vanilla JavaScript only**. No React, Vue, Next.js, or other frontend framework and no npm/Vite build step is required.
 
-Personalisation applied for this project: the shared footer `resources/views/partials/footer.blade.php` shows `Joel Olubusoro Igbekele · Matric No. 24/10MSS050`. The application name `TAU-SEN 305 Blog` comes from `.env`/`.env.example`. No other view, controller, request, policy, CSS, or JavaScript file was changed for this project.
+Personalisation applied for this project: the shared footer `resources/views/partials/footer.blade.php` shows `Joel Olubusoro Igbekele · Matric No. 24/10MSS050`. The application name `TAU-SEN 305 Blog` comes from `.env`/`.env.example`. After the compliance audit, `app/Http/Controllers/HomeController.php`, `resources/views/home.blade.php`, and `tests/Feature/PublicSiteTest.php` were changed to paginate the public homepage directly at `/` (six published posts per page); no other application view, controller, request, policy, CSS, or JavaScript file was changed for this project.
 
 ## 2. Features present
 
 ### Public website
 
-- **Home page (`/`)** — editorial hero, live platform statistics (published posts, categories, authors with published posts), a featured latest post, the six latest published posts, the top six categories ordered by published post count then name, and calls to action.
+- **Home page (`/`)** — editorial hero, live platform statistics (published posts, categories, authors with published posts), a featured post from the current page, **paginated published posts directly at `/` (six per page, page-two shows different posts, pagination links, empty state when none exist)**, the top six categories ordered by published post count then name, and calls to action. Drafts and future-dated posts are excluded.
 - **Posts listing (`/posts`)** — published posts only, six per page; search across title and body; filter by category slug; both filters combine and survive pagination; empty state when nothing matches.
 - **Single post (`/posts/{post:slug}`)** — full body with paragraphs, author name, category, publication date, reading-time estimate, comment count and comment list (oldest first), related posts from the same category (up to three), and a comment form for signed-in users or a sign-in prompt for guests. Drafts, future-dated posts, and unknown slugs return **404**.
 - **Categories directory (`/categories`)** — every category with its number of published posts.
@@ -80,7 +80,7 @@ Personalisation applied for this project: the shared footer `resources/views/par
 
 | Method | URI | Name | Handler | Access |
 | --- | --- | --- | --- | --- |
-| GET | `/` | `home` | `HomeController@index` | Public |
+| GET | `/` | `home` | `HomeController@index` | Public (published posts, 6 per page with pagination) |
 | GET | `/posts` | `posts.index` | `PostController@index` | Public (search + category filter, 6 per page) |
 | GET | `/posts/{post:slug}` | `posts.show` | `PostController@show` | Public, published only (404 otherwise) |
 | GET | `/categories` | `categories.index` | `CategoryController@index` | Public |
@@ -113,7 +113,7 @@ Notes:
 | --- | --- | --- |
 | `Auth\RegisteredUserController` | Registration form; create account and sign in. | Creates the user from validated `name`, `email`, `password`; `Auth::login($user)`; `$request->session()->regenerate()`; redirects to `intended(route('dashboard'))` with a welcome flash. |
 | `Auth\AuthenticatedSessionController` | Login form; authenticate; log out. | Calls `LoginRequest::authenticate()`, regenerates the session, redirects to `intended(route('dashboard'))`. Logout uses `Auth::guard('web')->logout()`, `session()->invalidate()`, `session()->regenerateToken()`, redirects to `home`. |
-| `HomeController` | Public homepage. | Six latest published posts with author and category (first is featured); top six categories by published post count then name; live stats. |
+| `HomeController` | Public homepage. | Published posts paginated six per page (`paginate(6)->withQueryString()`), with author and category (current page's first post is featured); top six categories by published post count then name; live stats. Pagination links render via the shared `pagination` component; drafts/future posts are excluded by the `published()` scope. |
 | `PostController` | Public post listing and single post. | Published posts only, six per page with `withQueryString()`; search escapes `\`, `%`, `_` LIKE wildcards; category filter via `whereHas('category', slug)`. `show` aborts 404 unless `isPublished()`, eager-loads author, category, comments (with authors, oldest first), and up to three related published posts from the same category. |
 | `CategoryController` | Category directory and category post listing. | `index`: all categories with `published_posts_count`, ordered by name. `show`: published posts in the bound category, six per page. |
 | `DashboardController` | Signed-in author dashboard. | Statistics computed only from `$request->user()`'s posts: total, published, draft, comments received. Five most recently updated own posts with category. |
@@ -198,15 +198,15 @@ Command: `php artisan test --colors=never`
 Actual result on this project (1 January 2027):
 
 ```text
-Tests:    154 passed (1990 assertions)
-Duration: 26.55s
+Tests:    156 passed (2008 assertions)
+Duration: 33.45s
 ```
 
-Earlier runs of the same suite took 36.74s, and the final Git-stage re-run took 32.79s; duration varies with machine load. The 154 tests comprise 80 API tests and 74 Session 1-2/example/unit tests. The web-related test files are:
+This is the final post-correction run on this project (1 January 2027, 0 failed; wall time 35.61s). Earlier runs before the homepage pagination addition recorded 154 tests, 1990 assertions. The 156 tests comprise 80 API tests and 76 Session 1-2/example/unit tests. The web-related test files are:
 
 | Test file | Tests | Focus |
 | --- | --- | --- |
-| `tests/Feature/PublicSiteTest.php` | 14 | Homepage, post listing/search/filter/pagination, post detail, draft/future 404, categories index/show/empty/404, API health coexistence |
+| `tests/Feature/PublicSiteTest.php` | 16 | Homepage load/privacy, **homepage pagination (6 per page, page 2 differs, drafts/future excluded, empty state)**, post listing/search/filter/pagination, post detail, draft/future 404, categories index/show/empty/404, API health coexistence |
 | `tests/Feature/AuthTest.php` | 12 | Registration, login, throttling, logout, guest/auth redirects, validation, old input |
 | `tests/Feature/PostManagementTest.php` | 18 | Dashboard statistics, my-posts listing, create/update/delete, slugs, publication dates, validation, ownership, draft privacy |
 | `tests/Feature/CommentTest.php` | 12 | Comment creation and display rules (8) plus owner-only comment deletion on the website (4): owner deletes own comment and the post page refreshes without it; non-owner denied with error flash and comment retained; guest redirected and nothing deleted; delete form rendered only for the owner with `@csrf`, `_method=DELETE`, `data-confirm` |
@@ -214,7 +214,7 @@ Earlier runs of the same suite took 36.74s, and the final Git-stage re-run took 
 | `tests/Feature/ExampleTest.php` | 1 | `GET /` returns 200 |
 | `tests/Unit/ExampleTest.php` | 1 | Framework sanity test |
 | API test files (`tests/Feature/Api/*`) | 80 | See `docs/session-3.md` |
-| **Total** | **154** | **1990 assertions** |
+| **Total** | **156** | **2008 assertions** |
 
 The tests use `RefreshDatabase` against `tau_sen305_joel_blog_testing` (configured in `phpunit.xml` with `force="true"` and `CACHE_STORE=array`) and never touch `tau_sen305_joel_blog`.
 
@@ -270,14 +270,16 @@ PASS  posts listing paginates (page 2 differs and links to page 3)
 
 After the run the testing database was reset and re-seeded to the baseline (6 users, 8 categories, 18 posts, 36 comments); the main database stayed unchanged at the same baseline.
 
+The 33-check live web-flow script was recorded before the homepage pagination correction. The correction was then checked live against the single pinned testing server: `GET /` and `GET /?page=2` both returned 200, showed six post cards each (the next six seeded published posts on page 2), and rendered pagination links; the final 156-test suite covers drafts/future exclusion and the empty state. No server remained running after the check.
+
 ## 10. Screenshots on this project
 
-**18 fresh web screenshots** were captured from this project's running application using headless Google Chrome 159 over the DevTools Protocol, against the testing database. Desktop captures used a 1440×1000 viewport and the mobile capture 390×844; every capture was full-page and every page reported **0px horizontal overflow**. The capture script lives outside the repository and is not committed. Full details, URLs, and the capture method are in [`screenshots/README.md`](../screenshots/README.md).
+**18 fresh web screenshots** were captured from this project's running application using headless Google Chrome 159 over the DevTools Protocol, against the testing database. Desktop captures used a 1440×1000 viewport and the mobile capture 390×844; every capture was full-page and every page reported **0px horizontal overflow**. The desktop and mobile homepage screenshots were recaptured after the pagination correction (same method and testing database; still 0px overflow). The capture script lives outside the repository and is not committed. Full details, URLs, and the capture method are in [`screenshots/README.md`](../screenshots/README.md).
 
 | File | State shown | Image size |
 | --- | --- | --- |
-| `screenshots/s2-home-page.png` | Public homepage (guest, desktop) | 1440×2450 |
-| `screenshots/s2-home-mobile.png` | Public homepage (guest, mobile) | 390×4991 |
+| `screenshots/s2-home-page.png` | Public homepage (guest, desktop), six cards and pagination control | 1440×2530 |
+| `screenshots/s2-home-mobile.png` | Public homepage (guest, mobile), six cards and previous/next pagination | 390×5071 |
 | `screenshots/s2-posts-index.png` | `/posts` listing, first page | 1440×1582 |
 | `screenshots/s2-posts-page-2.png` | `/posts?page=2` pagination state | 1440×1582 |
 | `screenshots/s2-posts-search-filter.png` | `/posts?search=study&category=education` combined filters | 1440×1164 |
@@ -295,7 +297,7 @@ After the run the testing database was reset and re-seeded to the baseline (6 us
 | `screenshots/s2-post-edit.png` | Edit-post form | 1440×1695 |
 | `screenshots/s2-post-detail-signed-in.png` | Published post page signed in, with comment form, counter, and owner comment delete control | 1440×2464 |
 
-The signed-in captures were taken after logging in as the seeded demo author `adaeze.okafor@example.com` (local demo password `password`). No `.env` values, credentials, tokens, or secrets appear in any screenshot. The 15-screenshot `s2-*` set inherited in structure from the reference was regenerated for this project; `s2-posts-page-2.png`, `s2-register-validation.png`, and `s2-forbidden-403.png` were added for this project to show pagination, a genuine server-side validation state, and the 403 page.
+The signed-in captures were taken after logging in as the seeded demo author `adaeze.okafor@example.com` (local demo password `password`). No `.env` values, credentials, tokens, or secrets appear in any screenshot. The 15-screenshot `s2-*` set inherited in structure from the reference was regenerated for this project; `s2-posts-page-2.png`, `s2-register-validation.png`, and `s2-forbidden-403.png` were added for this project to show pagination, a genuine server-side validation state, and the 403 page. The two homepage files were refreshed after homepage pagination was added.
 
 ## 11. Notes and issues observed during this project's verification
 
@@ -303,6 +305,7 @@ The signed-in captures were taken after logging in as the seeded demo author `ad
 2. **Testing-database reseed required after tests/captures** — `php artisan test` wipes `tau_sen305_joel_blog_testing` via `RefreshDatabase`, and live checks create rows there. The testing database was reset with `migrate:fresh --seed --force` (guarded to the testing database) before capturing screenshots and after each verification run so the captured pages show the seeded baseline.
 3. **Screenshot overflow measurement** — the capture helper records the document's horizontal overflow on every page and logs the dimensions, title, and URL of each PNG. All 18 captures reported `overflow=0px`.
 4. **Additional screenshots added without fabricating states** — the validation screenshot was produced by disabling browser-native validation in the page and submitting invalid values so the server returned the real validation response; the 403 screenshot was produced by navigating as one seeded author to another author's post edit form; the pagination screenshot requests page 2 directly from the seeded data.
+5. **Post-audit homepage pagination correction** — the original homepage used `take(6)->get()` (a fixed latest-six list). It now uses `paginate(6)->withQueryString()` and renders the shared pagination component directly on `/`; two feature tests were added to `PublicSiteTest` (six-per-page with page-two difference and draft/future exclusion, plus the empty state). The desktop/mobile homepage screenshots were refreshed from the running project after this change.
 
 ## 12. Limitations (web layer)
 
@@ -312,4 +315,4 @@ The signed-in captures were taken after logging in as the seeded demo author `ad
 - **No password reset, email verification, profile management, or admin panel.**
 - **No frontend build pipeline** — assets are included directly under `public/`; no npm/Vue/React is used.
 - **Screenshots and live checks ran against the testing database**, not the application database; the application database remains at the seeded baseline.
-- **GitHub remote not configured** — the local Git repository has been initialised and committed on `main` under Joel's confirmed local identity, but nothing has been pushed or published (see `README.md`).
+- **Local-only Git** — the local Git repository is on `main` under Joel's confirmed local identity; no remote is configured and nothing has been pushed or published (see `README.md`).

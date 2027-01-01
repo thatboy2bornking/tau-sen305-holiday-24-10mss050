@@ -26,7 +26,7 @@ This record documents the REST API layer as it exists in this project: a statele
 | Newman (CLI collection runner) | **6.2.3**, installed in a temporary folder outside the repository |
 | Node.js | v26.15.0, used only for temporary verification/capture scripts outside the repository; not required by the application |
 | Headless browser | Google Chrome 159 over the DevTools Protocol, for screenshots |
-| Postman / Thunder Client | **Not installed and not used.** No Postman or Thunder Client screenshot is claimed for this project. |
+| Postman / Thunder Client | Postman is **not installed**. Thunder Client **3.3.0 is installed** as a VS Code extension (`rangav.vscode-thunder-client`), but genuine Thunder Client captures were not completed; no Postman or Thunder Client screenshot is claimed for this project. |
 
 The application database is `tau_sen305_joel_blog`; the automated-test and live-verification database is `tau_sen305_joel_blog_testing` (set in `phpunit.xml` with `force="true"`). `.env` is project-local and ignored by Git.
 
@@ -197,11 +197,11 @@ All results in section 8 are from the **re-runs against the pinned server**. `ph
 `php artisan test --colors=never`:
 
 ```text
-Tests:    154 passed (1990 assertions)
-Duration: 26.55s
+Tests:    156 passed (2008 assertions)
+Duration: 33.45s
 ```
 
-Earlier runs of the same suite took 36.74s, and the final Git-stage re-run took 32.79s (duration varies with machine load). All are actual results on this project. Breakdown:
+This is the final post-correction run on this project (1 January 2027, 0 failed; wall time 35.61s). Earlier runs before the homepage pagination addition recorded 154 passed (1990 assertions); durations vary with machine load. All are actual results on this project. The API test files are unchanged (80 tests); the total includes two new homepage pagination/empty-state tests in `PublicSiteTest`. Breakdown:
 
 | Test file | Tests | Focus |
 | --- | --- | --- |
@@ -211,13 +211,13 @@ Earlier runs of the same suite took 36.74s, and the final Git-stage re-run took 
 | `tests/Feature/Api/CommentApiTest.php` | 16 | Comment creation by ID with author from token, commenting on another user's published post, comments oldest first, token required, browser session cannot replace JWT, body validation and 2/1000 boundaries, draft/future/own-draft rejection, missing post 404, delete post removes comments and drops counts, owner deletes own comment (204 empty body, gone from post and `comments_count` matches), non-owner delete 403 (including post author, comment retained, forged fields ignored), delete requires valid JWT and is not available to browser sessions, deleting missing comment 404, slug alias creation |
 | `tests/Feature/Api/ErrorHandlingApiTest.php` | 5 | 403 bodies clean; login-lockout 429 clean with `Retry-After`; general 429 clean with rate-limit headers; unexpected exception → generic 500 without internals; unsupported method → clean 405 |
 | `tests/Feature/BlogFoundationTest.php` | 16 | Session 1 schema, seeders, factories, relationships, scopes, constraints, cascades, API health |
-| `tests/Feature/PublicSiteTest.php` | 14 | Public website pages, search, filters, categories, draft privacy, API health coexistence |
+| `tests/Feature/PublicSiteTest.php` | 16 | Public website pages, homepage pagination (6 per page, page 2 differs, drafts/future excluded, empty state), search, filters, categories, draft privacy, API health coexistence |
 | `tests/Feature/AuthTest.php` | 12 | Session registration, login, throttling, logout, redirects |
 | `tests/Feature/PostManagementTest.php` | 18 | Dashboard stats, post CRUD, slugs, publication dates, ownership, draft privacy |
 | `tests/Feature/CommentTest.php` | 12 | Website comment creation and display (8) plus owner-only website comment deletion (4) |
 | `tests/Feature/ExampleTest.php` | 1 | `GET /` returns 200 |
 | `tests/Unit/ExampleTest.php` | 1 | Framework sanity test |
-| **Total** | **154** | **1990 assertions** |
+| **Total** | **156** | **2008 assertions** |
 
 `tests/Feature/Api/ApiTestCase.php` is the shared base class (not a test): `RefreshDatabase`, resets the JWT guard before each request (`forgetUser()` and `unsetToken()`), clears `Carbon::setTestNow()` in `tearDown()`, and provides `loginToken()` (real POST to `/api/v1/auth/login`, asserts 200 and a three-part token) and `assertSameInstant()`.
 
@@ -363,7 +363,7 @@ Collection behaviour (verified by the Newman run above):
 
 ### 10.1 Method — local live HTTP evidence console
 
-Neither Postman nor Thunder Client is installed on the workstation, so **no Postman or Thunder Client screenshot is claimed or shown**. Instead, **16 API evidence PNGs** were generated for this project and saved in `screenshots/api/` as `s3-api-*.png`:
+Neither Postman nor a completed Thunder Client capture session was available for this project (Postman is not installed; Thunder Client 3.3.0 is installed in VS Code, but reliable GUI capture automation was not practical on this workstation), so **no Postman or Thunder Client screenshot is claimed or shown**. Instead, **16 API evidence PNGs** were generated for this project and saved in `screenshots/api/` as `s3-api-*.png`:
 
 1. A temporary Node.js script (outside the repository) sent real HTTP requests to this project's running Laravel server on `127.0.0.1:8000` (pinned to the testing database) and recorded the genuine status codes, headers, and JSON bodies.
 2. Those real request/response pairs were placed into a temporary local HTML page (`API Evidence` console, also outside the repository) that states it is a live HTTP evidence view with JWT values hidden and no passwords or `.env` values shown.
@@ -401,18 +401,18 @@ The console's assertions confirmed the responses were genuine (for example: logi
 
 ## 11. Limitations and unverified items
 
-- **No Postman or Thunder Client screenshots.** Neither client is installed; the 16 API screenshots come from the local live HTTP evidence console described above. The collection itself is verified by the actual Newman 6.2.3 run (50 assertions, 0 failed) and can be imported into Postman or a compatible client.
+- **No Postman or Thunder Client screenshots.** Postman is not installed; Thunder Client 3.3.0 is installed in VS Code, but a genuine 16-case Thunder Client capture session was not completed because reliable GUI capture automation was not practical on this workstation. The 16 API screenshots come from the local live HTTP evidence console described above and are labelled accordingly. The collection itself is verified by the actual Newman 6.2.3 run (50 assertions, 0 failed) and can be imported into Postman, Thunder Client or another compatible client.
 - **General API rate limit (60/min) live 429 not separately driven.** Covered by feature tests (`test_general_api_rate_limit_is_applied`, `test_general_api_rate_limit_responses_are_clean_json_with_headers`); the 71-check live matrix did not send 61+ requests in one window. Failed-login lockout and registration limit are covered by feature tests (`AuthApiTest`, `ErrorHandlingApiTest`) but were not separately driven to a live 429 in the 71-check matrix either.
-- **Randomized-order PHPUnit runs** were not performed for this project; the recorded runs are default-order runs (154 tests passed).
+- **Randomized-order PHPUnit runs** were not performed for this project; the recorded runs are default-order runs (156 tests passed).
 - **No CORS configuration or browser SPA client** was added or verified beyond Laravel defaults.
 - **No migration, seeder, factory, or schema changes** were introduced by the API; seeders were not re-run three extra times as a formal check — two extra seed runs against the testing database left counts and IDs unchanged.
-- **GitHub remote not configured.** Local Git history has been created on branch `main` under Joel's confirmed local identity (`Joel Olubusoro <sunnytimothy232@gmail.com>`); no remote is configured and nothing was pushed or published (see `README.md`).
+- **Local-only Git.** The local Git history is on branch `main` under Joel's confirmed local identity (`Joel Olubusoro <sunnytimothy232@gmail.com>`); no remote is configured and nothing was pushed or published (see `README.md`).
 - **`php artisan serve` binding** failed in the automation shell; the direct PHP built-in server documented in the README is the verified fallback.
 - **Not implemented (by design):** comment editing, comment pagination, rich text, image uploads, password reset, email verification, profile management, admin panel, category management, API documentation generators, deployment configuration.
 
 ## 12. Evidence locations and how to re-run
 
-- Test log: `php artisan test --colors=never` (recorded runs: 154 passed, 1990 assertions; 26.55s, 36.74s, and 32.79s on the final Git-stage re-run).
+- Test log: `php artisan test --colors=never` (final post-correction run: 156 passed, 2008 assertions, 33.45s; earlier pre-correction runs: 154 passed, 1990 assertions).
 - Newman run: `newman run docs/api_collection.json -e postman/TAU-SEN305-Blog-API.postman_environment.json --env-var base_url=http://127.0.0.1:8000`.
 - API reference: `docs/api.md`.
 - Screenshots and capture method: `screenshots/README.md`.

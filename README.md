@@ -24,9 +24,11 @@ What was changed and produced for this project:
 - **Identity and environment personalisation:** `.env.example` (database name and account), `phpunit.xml` (testing database, with `force="true"`), and the site footer (`Joel Olubusoro Igbekele · Matric No. 24/10MSS050`). A fresh `.env` with a new `APP_KEY`, a new `JWT_SECRET`, and a new local database password was generated for this project.
 - **Fresh local databases** `tau_sen305_joel_blog` and `tau_sen305_joel_blog_testing` and a dedicated MySQL account `tau_sen305_joel` granted privileges only on those two databases.
 - **Joel's own verification:** the full test suite, live API matrix, live web flow, real Newman collection run, database-isolation probes, and fresh screenshots were run against this project and its testing database. These results are recorded below and in `docs/session-1.md`, `docs/session-2.md`, and `docs/session-3.md`.
-- **Fresh screenshots:** 18 web screenshots and 16 API evidence captures were generated from this running project (`screenshots/README.md`).
+- **Fresh screenshots:** 18 web screenshots (including refreshed desktop/mobile homepage captures showing the pagination control) and 16 API evidence-console captures were generated from this running project (`screenshots/README.md`).
 
-The feature code and test suite were **not independently written by Joel**; they are the reference implementation reused with the personalisation above. No new features, redesign, category management, or extra endpoints were added — the scope is strict parity with the reference.
+The core feature code and test suite were **not independently written by Joel**; they are the reference implementation reused with the personalisation above. After the compliance audit, the public homepage was corrected to paginate published posts directly at `/` (six per page), with feature tests and refreshed homepage screenshots added as a genuine follow-up change. No unrelated redesign, category management, or extra endpoints were added.
+
+A requirement-by-requirement matrix linking each lecturer requirement to its implementation, evidence and completion status is in [`docs/requirements-traceability.md`](docs/requirements-traceability.md).
 
 ## Verification snapshot (1 January 2027)
 
@@ -34,7 +36,8 @@ All results below were produced on this project, on a PHP server verified to use
 
 | Check | Actual result |
 | --- | --- |
-| `php artisan test` | **154 passed (1990 assertions)**, 0 failed; recorded runs: 26.55s, 36.74s, and the final Git-stage run in 32.79s |
+| `php artisan test` | **156 passed (2008 assertions)**, 0 failed; final run 33.45s (PHPUnit duration) |
+| Homepage pagination | `/` shows six published posts per page, `/?page=2` shows the next six, drafts/future posts are excluded; verified live and by new `PublicSiteTest` cases |
 | `php vendor/bin/pint --test` | passed (`{"tool":"pint","result":"passed"}`) |
 | `composer validate --no-check-publish` | `./composer.json is valid` |
 | `composer audit --no-interaction` | `No security vulnerability advisories found.` (exit 0) |
@@ -42,9 +45,9 @@ All results below were produced on this project, on a PHP server verified to use
 | Live API verification matrix | **71 passed, 0 failed** against the pinned testing database |
 | Live web application flow | **33 passed, 0 failed** against the pinned testing database |
 | Newman run of `docs/api_collection.json` | **50 assertions, 0 failed**; 18 requests executed as 21 HTTP calls (including script-driven verification calls), 18 test-scripts, 1 pre-request script, 18.6s |
-| Live API evidence sequence (screenshots) | **36 assertions passed**, 16 cases captured |
-| Web screenshots | **18** fresh full-page PNGs from this running project, 0px horizontal overflow on all |
-| API evidence screenshots | **16** fresh PNGs recorded from real HTTP responses of this running project |
+| Live API evidence sequence (console captures) | **36 assertions passed**, 16 cases captured by a temporary local HTTP evidence console (not Postman or Thunder Client) |
+| Web screenshots | **18** fresh full-page PNGs from this running project; homepage desktop/mobile refreshed after the pagination correction; 0px horizontal overflow on all |
+| API evidence screenshots | **16** PNGs from the temporary local HTTP evidence console, populated from real HTTP responses of this running project (not API-client screenshots) |
 | Database isolation probe | probe account landed in `tau_sen305_joel_blog_testing`; `tau_sen305_joel_blog` stayed at its **6-user** baseline |
 | Final database counts | main and testing: **6 users, 8 categories, 18 posts (14 published, 4 drafts), 36 comments** |
 
@@ -62,7 +65,7 @@ All results below were produced on this project, on a PHP server verified to use
 | Testing | PHPUnit 11.5.58 (`php artisan test`) |
 | Code style | Laravel Pint 1.33.0 |
 | JWT authentication | `php-open-source-saver/jwt-auth` **v2.10.0** (with `lcobucci/jwt` 5.7.2, `namshi/jose` 7.2.3, `symfony/polyfill-php56` 1.20.0) |
-| Evidence tooling (temporary helpers outside the repository) | Node.js v26.15.0 (HTTP checks and evidence page; `newman` 6.2.3 installed in a temporary folder) and headless Google Chrome 159.0.8154.113 (screenshots) |
+| Evidence tooling (temporary helpers outside the repository) | Node.js v26.15.0 (HTTP checks, homepage recapture script and console evidence page; `newman` 6.2.3 installed in a temporary folder) and headless Google Chrome 159.0.8154.113 (screenshots). Thunder Client 3.3.0 is installed in VS Code, but no genuine Thunder Client screenshots were captured; Postman is not installed. |
 
 No React, Vue, Next.js, or separate frontend application is used, and no npm/Vite build step is required. `tymon/jwt-auth` is **not** used; the required package is `php-open-source-saver/jwt-auth`.
 
@@ -79,7 +82,7 @@ No React, Vue, Next.js, or separate frontend application is used, and no npm/Vit
 
 ### Session 2 — Web application
 
-- **Public website:** editorial homepage with live statistics, featured latest post, six latest published posts, top six categories; searchable and category-filterable post listing (six per page, filters combined and preserved through pagination); single-post page with author, category, date, reading time, comments, related posts, and comment form; categories directory with published post counts; per-category post pages with pagination and empty states.
+- **Public website:** editorial homepage with live statistics, a featured post from the current page, **paginated published posts directly at `/` (six per page, with pagination links and an empty state)**, top six categories; searchable and category-filterable post listing (six per page, filters combined and preserved through pagination); single-post page with author, category, date, reading time, comments, related posts, and comment form; categories directory with published post counts; per-category post pages with pagination and empty states. (Homepage pagination was added after the compliance audit, together with feature tests and refreshed homepage screenshots.)
 - **Draft privacy:** only published, past-dated posts appear publicly; drafts, future-dated posts, and unknown slugs return **404**, even for their own author.
 - **Session-based authentication:** registration, login with optional "remember me", logout, validation with old input, login throttling after five failed attempts, session regeneration on sign-in, and session invalidation plus CSRF rotation on logout.
 - **Author dashboard:** live statistics for the signed-in user's own content and the five most recently updated own posts.
@@ -113,7 +116,7 @@ No React, Vue, Next.js, or separate frontend application is used, and no npm/Vit
   - `DELETE /api/v1/comments/{id}` — owner-only comment deletion via `CommentPolicy`; **204** with empty body on success, **401** without a valid JWT, **403** for another user's comment (including the post's author), **404** for a missing/already-deleted comment.
 - **JSON conventions and error handling:** API controllers, form requests, API resources (`UserResource`, `AuthorResource`, `CategoryResource`, `PostSummaryResource`, `PostResource`, `CommentResource`), `PostPolicy`, and `CommentPolicy`; `data` wrapper on resources, paginator `meta`/`links` on lists; status codes 200, 201, 204, 401, 403, 404, 405, 422, 429, and generic 500. Every `/api/*` exception is JSON; unexpected failures return `{"message": "Server Error."}`; stack traces, SQL, file paths, and secrets are never returned even with `APP_DEBUG=true`. API 404 messages are normalised to `Post not found.` (non-public posts) or `Resource not found.` (other 404s).
 - **Rate limiting:** general API 60 requests/minute (per JWT user when authenticated, otherwise per IP); login route 20/minute per IP; registration 10/minute per IP; failed logins 5 per email + IP per 60 seconds, then **429** with `Retry-After`.
-- **Tests:** the full suite contains **154 tests (1,990 assertions)** — 80 API tests (18 `AuthApiTest`, 20 `PublicApiTest`, 21 `PostApiTest`, 16 `CommentApiTest`, 5 `ErrorHandlingApiTest`), 74 Session 1–2/example/unit tests (16 foundation, 14 public-site, 12 authentication, 18 post-management, 12 comment including 4 web comment-deletion tests, 1 feature example, 1 unit example).
+- **Tests:** the full suite contains **156 tests (2,008 assertions)** — 80 API tests (18 `AuthApiTest`, 20 `PublicApiTest`, 21 `PostApiTest`, 16 `CommentApiTest`, 5 `ErrorHandlingApiTest`), 76 Session 1–2/example/unit tests (16 foundation, 16 public-site including the two new homepage pagination tests, 12 authentication, 18 post-management, 12 comment including 4 web comment-deletion tests, 1 feature example, 1 unit example).
 - **API collection:** `postman/TAU-SEN305-Blog-API.postman_collection.json` and its identical copy `docs/api_collection.json` (Collection v2.1.0, **18 requests** in 7 folders, collection-level bearer auth, runtime token/ID capture, ID-based View Post and Create Comment, Delete Comment), plus `postman/TAU-SEN305-Blog-API.postman_environment.json`. Run for this project with **Newman 6.2.3**: 50 assertions, 0 failed.
 
 ### Not implemented (by design)
@@ -121,7 +124,7 @@ No React, Vue, Next.js, or separate frontend application is used, and no npm/Vit
 - Password reset, email verification, profile management, admin panel, and category management.
 - Comment editing, comment pagination, rich-text editing, and image uploads (owner-only comment **deletion** is implemented).
 - A custom CORS configuration or browser SPA client for the API (CORS remains at Laravel's framework defaults).
-- Any work beyond the reference scope (no Session 4 work, no new features or redesign).
+- Any work beyond the reference scope (no Session 4 work and no unrelated redesign beyond the post-audit homepage pagination correction).
 
 ## Requirements
 
@@ -131,7 +134,7 @@ No React, Vue, Next.js, or separate frontend application is used, and no npm/Vit
 - MySQL 8.x (developed and verified on MySQL 8.4.9).
 - Git (for version control; not required to run the application).
 - Node.js is **not required** for the application. Bootstrap 5.3.3 and the custom CSS/JS are included directly under `public/`.
-- Postman or Newman (optional) to run the API collection interactively/from the command line; the API can also be used with `curl`.
+- Postman, Newman, or Thunder Client in VS Code (optional) to run the API collection interactively/from the command line; the API can also be used with `curl`. On this workstation Postman is not installed and Thunder Client 3.3.0 is installed in VS Code.
 
 ## Installation
 
@@ -244,7 +247,7 @@ The seeders are repeat-safe, so `php artisan db:seed` can be run again without c
 php artisan serve
 ```
 
-Open <http://localhost:8000>. With the seeders applied, the TAU-SEN 305 Blog homepage loads with the latest published posts, featured categories, and live statistics.
+Open <http://localhost:8000>. With the seeders applied, the TAU-SEN 305 Blog homepage loads with paginated published posts (six per page), featured categories, and live statistics. Use the pagination links or `/?page=2` to view later pages.
 
 Seeded demo authors use the local development password `password` (for example `adaeze.okafor@example.com`). These accounts are for local demonstration only; never reuse that password outside local development. The same demo account can be used to obtain a JWT through `POST /api/v1/auth/login`.
 
@@ -336,7 +339,7 @@ Pagination parameters on `GET /api/v1/posts`, `GET /api/v1/categories/{slug}`, a
 
 | Method | URI | Name | Access |
 | --- | --- | --- | --- |
-| GET | `/` | `home` | Public |
+| GET | `/` | `home` | Public (paginated published posts, 6 per page) |
 | GET | `/posts` | `posts.index` | Public (search + category filter, 6 per page) |
 | GET | `/posts/{post:slug}` | `posts.show` | Public, published posts only (404 otherwise) |
 | GET | `/categories` | `categories.index` | Public |
@@ -390,8 +393,8 @@ Pagination parameters on `GET /api/v1/posts`, `GET /api/v1/categories/{slug}`, a
 
 - **Validation:** both collection copies are byte-identical and valid JSON/Collection v2.1.0 with all variables declared; the environment is valid.
 - **Actual Newman run for this project:** `newman run docs/api_collection.json -e postman/TAU-SEN305-Blog-API.postman_environment.json --env-var base_url=http://127.0.0.1:8000` against the pinned local server. Newman 6.2.3 executed **21 HTTP requests** (the 18 collection requests plus script-driven verification calls), 18 test-scripts, 1 pre-request script, and **50 assertions with 0 failures** in 18.6s. The run registered a disposable tester user in `tau_sen305_joel_blog_testing`; the testing database was reset/re-seeded to baseline afterwards. `tau_sen305_joel_blog` was not touched.
-- **API screenshots are from a local live HTTP evidence console — not Thunder Client or Postman.** 16 PNGs in `screenshots/api/` were rendered from a temporary local HTML evidence page populated with the genuine HTTP request/response JSON recorded immediately beforehand from this running project (against the testing database). JWTs and password fields are masked in the evidence view. No API-client application was installed or used for these captures, and nothing is presented as a Postman/Thunder Client screenshot.
-- **Web screenshots** are 18 fresh full-page captures from the running application via headless Chrome 159 (desktop 1440×1000, mobile 390×844; 0px horizontal overflow on every page).
+- **API screenshots are from a local live HTTP evidence console — not Postman or Thunder Client.** 16 PNGs in `screenshots/api/` were rendered from a temporary local HTML evidence page populated with the genuine HTTP request/response JSON recorded immediately beforehand from this running project (against the testing database). JWTs and password fields are masked in the evidence view. Postman is not installed; Thunder Client 3.3.0 is installed as a VS Code extension, but genuine Thunder Client captures were not completed, so the existing real-HTTP console captures are retained and labelled accurately. Nothing is presented as a Postman or Thunder Client screenshot.
+- **Web screenshots** are 18 fresh full-page captures from the running application via headless Chrome 159 (desktop 1440-wide and mobile 390-wide viewports; 0px horizontal overflow on every page). The desktop and mobile homepage screenshots were refreshed after the pagination correction (now 1440×2530 and 390×5071).
 - Full details, dimensions, capture method, and file descriptions are in [`screenshots/README.md`](screenshots/README.md).
 
 ## Testing
@@ -402,7 +405,7 @@ The test suite uses the dedicated MySQL database `tau_sen305_joel_blog_testing` 
 php artisan test
 ```
 
-Latest verified result for this project: **154 tests passed (1990 assertions)**; recorded runs took 26.55s, 36.74s, and the final Git-stage run 32.79s - 80 API tests plus 74 Session 1-2/example/unit tests:
+Latest verified result for this project: **156 tests passed (2008 assertions)** in **33.45s** (final post-correction run; 0 failed) — 80 API tests plus 76 Session 1-2/example/unit tests:
 
 | Test file | Tests |
 | --- | --- |
@@ -412,13 +415,13 @@ Latest verified result for this project: **154 tests passed (1990 assertions)**;
 | `tests/Feature/Api/CommentApiTest.php` | 16 |
 | `tests/Feature/Api/ErrorHandlingApiTest.php` | 5 |
 | `tests/Feature/BlogFoundationTest.php` | 16 |
-| `tests/Feature/PublicSiteTest.php` | 14 |
+| `tests/Feature/PublicSiteTest.php` | 16 |
 | `tests/Feature/AuthTest.php` | 12 |
 | `tests/Feature/PostManagementTest.php` | 18 |
 | `tests/Feature/CommentTest.php` | 12 |
 | `tests/Feature/ExampleTest.php` | 1 |
 | `tests/Unit/ExampleTest.php` | 1 |
-| **Total** | **154** |
+| **Total** | **156** |
 
 After running the tests, rebuild and re-seed the testing database before a manual demo against it:
 
@@ -487,7 +490,7 @@ app/
   Providers/AppServiceProvider.php        Policy registration, auth redirects, API rate limiters
   Http/Controllers/
     Controller.php
-    HomeController.php                    Public homepage
+    HomeController.php                    Public paginated homepage (6 posts per page)
     PostController.php                    Public post listing and single post
     CategoryController.php                Category directory and category posts
     DashboardController.php               Author dashboard statistics
@@ -535,6 +538,7 @@ docs/
   session-2.md                            Web application features, routes, security, tests and screenshots
   session-3.md                            REST API implementation, isolation incident, live verification and evidence record
   api.md                                  REST API reference and collection instructions
+  requirements-traceability.md            Lecturer requirement-to-implementation/evidence/status matrix
 screenshots/
   README.md                               Screenshot index, capture method and naming guide
   s2-*.png                                18 web interface screenshots from this project
@@ -562,25 +566,18 @@ $env:Path = "$tools;$env:Path"
 
 These machine-specific paths are not required on another computer; standard `php`, `composer`, and `mysql` commands work when those tools are on `PATH`.
 
-## Git and GitHub
+## Git and local-only status
 
-- **Local Git repository:** initialised on branch `main` with the repository-local identity `Joel Olubusoro <sunnytimothy232@gmail.com>`; the global Git configuration was not modified. The completed project files were committed in logical component groups on 1 January 2027, with no invented earlier dates and no copied commit history. Nothing has been pushed or published and **no remote has been added**.
+- **Local Git repository:** branch `main`, with the repository-local identity `Joel Olubusoro <sunnytimothy232@gmail.com>`; the global Git configuration was not modified. The original seven component commits were followed by genuine commits for the homepage pagination correction, documentation corrections and requirements traceability (see `git log --oneline` for exact commits). No earlier dates or copied commit history were invented.
+- **Local-only project:** per the assignment instruction, no Git remote is configured and nothing was pushed, uploaded, published or deployed. No GitHub repository, credentials or online publishing step is required or included.
 - `.gitignore` excludes `.env`, other `.env.*` files except `.env.example`, `/vendor`, `/node_modules`, logs, caches (including `.phpunit.result.cache`), local SQLite files, temporary files, and build output. `.env.example` and `composer.lock` are tracked. The JWT secret and database password exist only in the ignored `.env`.
-- To publish later, after confirming Joel's GitHub username and repository name, create an empty repository on GitHub and run (replace the placeholder):
-
-  ```bash
-  git remote add origin https://github.com/<joel-github-username>/tau-sen305-joel-blog.git
-  git push -u origin main
-  ```
-
-  The GitHub username and repository URL are **not yet confirmed**, so no real URL is asserted here. Authenticate with Git Credential Manager, a personal access token, or SSH before pushing.
 
 ## Known limitations and notes
 
-- **Template-based implementation:** code and tests come from the reference project described above; Joel's independent work in this build is the personalisation, fresh environment/databases, verification, and evidence generation. This is disclosed rather than presenting the reused code as independently written.
-- **GitHub remote is pending** because Joel's GitHub username has not been supplied yet; the local Git repository is initialised and committed on `main`, with no remote configured.
+- **Template-based implementation:** core code and tests come from the reference project described above; Joel's work in this build includes personalisation, fresh environment/databases, verification, evidence generation, the post-audit homepage pagination correction, and the requirements traceability record. This is disclosed rather than presenting the reused code as independently written.
+- **Local-only Git:** the repository has no remote; nothing was pushed or published, in line with the assignment instruction.
 - **General API rate limit (60/min):** verified by feature tests (`test_general_api_rate_limit_is_applied`, `test_general_api_rate_limit_responses_are_clean_json_with_headers`) and by live rate-limit headers in the reference record; the 71-check live matrix did not separately drive 61 requests to observe a live 429 for the general limiter. Failed-login and registration limits are covered by tests.
-- **API evidence screenshots** are rendered from a local live HTTP evidence console populated with real request/response data, not from Postman or Thunder Client; JWTs and password fields are masked.
+- **API evidence screenshots limitation:** the 16 files in `screenshots/api/` are real-HTTP captures rendered by a temporary local evidence console, **not Postman or Thunder Client screenshots**. Postman is not installed. Thunder Client 3.3.0 is installed in VS Code, but genuine Thunder Client screenshots were not completed in this pass, so the console captures are retained and labelled accurately; JWTs and password fields are masked. This is the one evidence limitation recorded in `docs/requirements-traceability.md`.
 - **Screenshots and checks were run against the testing database**, not the application database. The application database holds the seeded baseline (6 users, 8 categories, 18 posts, 36 comments).
 - **`php artisan serve` in the automation sandbox** could not always bind; the documented `php -S 127.0.0.1:8000 -t public` command and a temporary auto-prepend helper (outside the repository) that pins the runtime to the testing database were used for live evidence.
 - **Not implemented:** password reset, email verification, profile management, admin panel, category management, comment editing/pagination, rich text, image uploads, custom CORS/SPA client, and deployment configuration.
@@ -590,6 +587,6 @@ These machine-specific paths are not required on another computer; standard `php
 | Session | Scope | State in this project |
 | --- | --- | --- |
 | 1 | Laravel foundation, MySQL schema, models, relationships, factories, seeders, API routing setup | Implemented in the reused template; verified on Joel's environment (`docs/session-1.md`) |
-| 2 | Blade + Bootstrap interface, vanilla JavaScript, session authentication, dashboard, post CRUD with ownership, comments (including owner comment deletion) | Implemented in the reused template; verified with 33/33 live web flow and 18 fresh screenshots (`docs/session-2.md`) |
-| 3 | REST API under `/api/v1` with `php-open-source-saver/jwt-auth`, API tests, Postman/Newman collection, API documentation | Implemented in the reused template; verified with 154 tests, 71/71 live API matrix, Newman 50 assertions, and 16 fresh API evidence captures (`docs/session-3.md`, `docs/api.md`) |
+| 2 | Blade + Bootstrap interface, vanilla JavaScript, session authentication, dashboard, post CRUD with ownership, comments (including owner comment deletion) | Implemented in the reused template; homepage pagination corrected post-audit; verified with 156 tests (including live-checked pagination) and 18 fresh screenshots (`docs/session-2.md`) |
+| 3 | REST API under `/api/v1` with `php-open-source-saver/jwt-auth`, API tests, Postman/Newman collection, API documentation | Implemented in the reused template; verified with 156 tests, 71/71 live API matrix, Newman 50 assertions, and 16 real-HTTP console evidence captures (not Postman/Thunder Client; documented limitation) (`docs/session-3.md`, `docs/api.md`) |
 | 4+ | Beyond reference scope | Not started; not part of the approved scope |

@@ -108,12 +108,12 @@ The full design rationale is in [`docs/database-design.md`](database-design.md).
 | 6 | Migrations applied (main DB) | `php artisan migrate:status` | All six migrations show `Ran` (batch 1) |
 | 7 | Schema inspection | `information_schema` queries with the MySQL client | 12 InnoDB tables, four FKs with the delete rules above, four unique indexes, `posts_status_published_at_index`, `status` enum and `body` longtext as designed |
 | 8 | Main database baseline | MySQL `COUNT(*)` queries on `tau_sen305_joel_blog` | 6 users, 8 categories, 18 posts (14 published, 4 drafts), 36 comments; max user id 6, max post id 18 |
-| 9 | Foundation feature tests | `php artisan test` (`tests/Feature/BlogFoundationTest.php`, 16 tests) | All 16 passed inside the full run of **154 tests passed (1990 assertions)** |
+| 9 | Foundation feature tests | `php artisan test` (`tests/Feature/BlogFoundationTest.php`, 16 tests) | All 16 passed inside the final full run of **156 tests passed (2008 assertions)** (earlier Session 1 run: 154 tests / 1990 assertions before the homepage pagination tests were added) |
 | 10 | Seeder idempotency (live) | Guarded `php artisan db:seed --force --no-interaction` twice against `tau_sen305_joel_blog_testing` | Before and after: 6 users / 8 categories / 18 posts / 36 comments; max user id 6, max post id 18. Main DB unchanged at the same baseline. |
 | 11 | Health endpoint | HTTP `GET /api/health` on the running app | HTTP 200 `{"application":"TAU-SEN 305 Blog","status":"ok"}` |
 | 12 | Route table | `php artisan route:list --except-vendor` | **37 routes** in the completed project: 19 web, `GET /api/health`, 17 `/api/v1` routes |
 
-The 16 foundation tests in `tests/Feature/BlogFoundationTest.php` (all passing as part of the 154-test suite) are:
+The 16 foundation tests in `tests/Feature/BlogFoundationTest.php` (all passing as part of the final 156-test suite) are:
 
 1. `test_required_application_tables_and_columns_exist`
 2. `test_seeders_create_realistic_sample_data_with_valid_relations`

@@ -158,7 +158,7 @@ The factories are independent random data builders used by tests and demos; the 
 
 ## 8. Verification in this project
 
-- **Feature tests:** the schema, constraints, relationships, scopes, seeders, and factories are covered by 16 feature tests in `tests/Feature/BlogFoundationTest.php`, which passed as part of the 154-test / 1,990-assertion run recorded in `README.md`.
+- **Feature tests:** the schema, constraints, relationships, scopes, seeders, and factories are covered by 16 feature tests in `tests/Feature/BlogFoundationTest.php`, which passed as part of the final 156-test / 2,008-assertion run recorded in `README.md`.
 - **Direct inspection of `tau_sen305_joel_blog` (1 January 2027):** all 12 tables are InnoDB with collation `utf8mb4_unicode_ci`; the four application foreign keys exist with the delete rules in section 3 — `posts.user_id` CASCADE, `posts.category_id` RESTRICT, `comments.post_id` CASCADE, `comments.user_id` CASCADE; unique indexes `users_email_unique`, `categories_name_unique`, `categories_slug_unique`, `posts_slug_unique`; index `posts_status_published_at_index (status, published_at)`; `posts.status` is `enum('draft','published')` NOT NULL default `draft`; `posts.body` is `longtext`.
 - **Baseline data:** `tau_sen305_joel_blog` holds 6 users, 8 categories, 18 posts (14 published, 4 drafts), and 36 comments. `tau_sen305_joel_blog_testing` holds the same seeded baseline after reseeding.
 - **Seeder reruns:** two extra seed runs against the testing database left counts and maximum IDs unchanged (see section 7).

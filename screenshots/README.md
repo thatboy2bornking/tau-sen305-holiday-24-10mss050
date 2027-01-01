@@ -21,8 +21,8 @@ All images were generated from **this project's running application**. None were
 
 | File | Page / state shown | URL path | Image size |
 | --- | --- | --- | --- |
-| `s2-home-page.png` | Public homepage as a guest (desktop) | `/` | 1440×2450 |
-| `s2-home-mobile.png` | Public homepage as a guest (mobile) | `/` | 390×4991 |
+| `s2-home-page.png` | Public homepage as a guest (desktop), showing six published posts and pagination controls (refreshed after pagination correction) | `/` | 1440×2530 |
+| `s2-home-mobile.png` | Public homepage as a guest (mobile), showing six published posts and previous/next pagination controls (refreshed after pagination correction) | `/` | 390×5071 |
 | `s2-posts-index.png` | Articles listing, first page | `/posts` | 1440×1582 |
 | `s2-posts-page-2.png` | Articles listing, second page (pagination state) | `/posts?page=2` | 1440×1582 |
 | `s2-posts-search-filter.png` | Articles listing with combined search and category filter | `/posts?search=study&category=education` | 1440×1164 |
@@ -42,13 +42,13 @@ All images were generated from **this project's running application**. None were
 
 Notes on coverage:
 
-- The web set is the inherited 15-screen structure (home desktop/mobile, listing, search/filter, post detail guest/signed-in, categories/category, login/register, draft 404, dashboard, my posts, create, edit) **plus three captures added for this project**: pagination (`s2-posts-page-2.png`), validation state (`s2-register-validation.png`), and forbidden/403 state (`s2-forbidden-403.png`).
+- The web set is the inherited 15-screen structure (home desktop/mobile, listing, search/filter, post detail guest/signed-in, categories/category, login/register, draft 404, dashboard, my posts, create, edit) **plus three captures added for this project**: pagination (`s2-posts-page-2.png`), validation state (`s2-register-validation.png`), and forbidden/403 state (`s2-forbidden-403.png`). The desktop and mobile homepage captures were refreshed after the homepage pagination correction; both show six cards and the pagination control with `overflow=0px`.
 - Comments are visible on `s2-post-detail.png` and `s2-post-detail-signed-in.png`; the owner-only delete control is shown on `s2-post-detail-signed-in.png`.
 - The signed-in comment/owner views and the demo dashboard are against the seeded testing database, so some seeded authors are shown in the demonstration data; the signed-in account is the seeded demo author Adaeze Okafor.
 
 ## 2. How the API evidence captures were made
 
-**Important:** these are **not** Postman or Thunder Client screenshots. Neither Postman nor Thunder Client is installed or was used for this project, and no image claims to be from those applications.
+**Important:** these 16 images are **not** Postman or Thunder Client screenshots. Postman is not installed. Thunder Client 3.3.0 **is installed** as a VS Code extension, but genuine Thunder Client captures were not completed for this project, so the retained API images are the real-HTTP evidence-console captures documented below. No image claims to be from Postman or Thunder Client.
 
 The 16 API images in `screenshots/api/` were generated with a **local live HTTP evidence console**:
 
@@ -59,6 +59,8 @@ The 16 API images in `screenshots/api/` were generated with a **local live HTTP 
 During the live sequence the capture script passed **36 assertions** across the cases (for example: login returned JWT metadata and hid credentials; refresh issued a different three-part token and the old token was rejected; non-owner update/delete returned 403 with the standard authorisation message; owner deletes returned 204 and the record was gone; validation returned 422). Failure cases (401, 403, 404, 422) show the real error responses returned by the server.
 
 After the capture the testing database was reset and re-seeded to baseline (6 users, 8 categories, 18 posts, 36 comments); the main database stayed at the same baseline throughout.
+
+**Thunder Client limitation:** Thunder Client 3.3.0 was verified as installed in VS Code (`rangav.vscode-thunder-client`), and the importable collection/environment can be loaded there. A complete 16-case genuine Thunder Client capture session was not completed in this pass because reliable GUI capture automation was not practical on this workstation; the existing real-HTTP console captures are therefore retained and clearly labelled instead of being misrepresented as API-client screenshots. A future capture should use a fresh collection/environment, a single testing-database server, manual variables/fresh JWTs (the free plan blocks collection scripts), and masked credentials.
 
 ### API evidence index (16 files in `screenshots/api/`)
 
@@ -96,6 +98,6 @@ The capture scripts are temporary helpers outside the repository. To reproduce t
 1. Confirm MySQL is running and the testing database exists with the seeded baseline (6 users, 8 categories, 18 posts, 36 comments).
 2. Start **one** PHP server on port 8000 pinned to the testing database, or temporarily point test traffic at the testing database so the application database is never written to. Confirm there is a single listener on the port before sending traffic.
 3. For web screenshots: drive headless Chrome over the DevTools Protocol, set the desktop/mobile viewport, visit each URL in the index above, wait for load, check horizontal overflow is 0px, and save full-page PNGs.
-4. For API evidence: record real request/response pairs from the running API, mask JWTs and passwords, render them in the evidence console page, and screenshot it at 1366px width. Do not represent these as Postman or Thunder Client screenshots.
+4. For API evidence: record real request/response pairs from the running API, mask JWTs and passwords, render them in the evidence console page, and screenshot it at 1366px width. Do not represent these as Postman or Thunder Client screenshots. If genuine Thunder Client screenshots are required later, install/use Postman or the installed Thunder Client 3.3.0 in VS Code, import `docs/api_collection.json` with a fresh environment, send the 16 cases manually (the free plan blocks collection scripts, so set variables and tokens manually), and save unedited 1366×768 screenshots with no tokens or passwords visible.
 5. After capturing, stop the server, reset and re-seed the testing database (`DB_DATABASE=tau_sen305_joel_blog_testing`, confirm the resolved database name, then `php artisan migrate:fresh --seed --force`), and remove any temporary environment variables.
 6. Never include real credentials, tokens, `.env` contents, or personal data in screenshots.
