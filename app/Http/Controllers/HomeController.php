@@ -11,7 +11,12 @@ use Illuminate\View\View;
 class HomeController extends Controller
 {
     /**
-     * Display the public homepage with the latest published posts,
+     * Number of published posts shown per page on the homepage.
+     */
+    private const PER_PAGE = 6;
+
+    /**
+     * Display the public homepage with paginated published posts,
      * featured categories and live platform statistics.
      */
     public function index(): View
@@ -21,8 +26,8 @@ class HomeController extends Controller
             ->with(['user', 'category'])
             ->latest('published_at')
             ->latest('id')
-            ->take(6)
-            ->get();
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
         $featuredPost = $posts->first();
 

@@ -100,6 +100,8 @@
                 <x-empty-state title="No articles have been published yet"
                     message="As soon as a writer publishes a post it will appear here. Check back soon." />
             @endif
+
+            <x-pagination :paginator="$posts" />
         </div>
     </section>
 

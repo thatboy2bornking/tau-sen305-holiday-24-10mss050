@@ -52,6 +52,66 @@ class PublicSiteTest extends TestCase
             ->assertDontSee('Scheduled Future Article');
     }
 
+    public function test_homepage_paginates_published_posts_six_per_page_without_exposing_drafts_or_future_posts(): void
+    {
+        $author = User::factory()->create();
+        $category = Category::factory()->create();
+
+        foreach (range(1, 8) as $number) {
+            Post::factory()->published()->for($author)->for($category)->create([
+                'title' => "Homepage Paginated Post {$number}",
+                'published_at' => now()->subDays($number),
+            ]);
+        }
+
+        Post::factory()->draft()->for($author)->for($category)->create([
+            'title' => 'Homepage Pagination Draft',
+        ]);
+        Post::factory()->published()->for($author)->for($category)->create([
+            'title' => 'Homepage Pagination Future Post',
+            'published_at' => now()->addDay(),
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Homepage Paginated Post 1',
+                'Homepage Paginated Post 2',
+                'Homepage Paginated Post 3',
+                'Homepage Paginated Post 4',
+                'Homepage Paginated Post 5',
+                'Homepage Paginated Post 6',
+            ])
+            ->assertDontSee('Homepage Paginated Post 7')
+            ->assertDontSee('Homepage Paginated Post 8')
+            ->assertDontSee('Homepage Pagination Draft')
+            ->assertDontSee('Homepage Pagination Future Post')
+            ->assertSee('page=2', false);
+
+        $this->get('/?page=2')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Homepage Paginated Post 7',
+                'Homepage Paginated Post 8',
+            ])
+            ->assertDontSee('Homepage Paginated Post 1')
+            ->assertDontSee('Homepage Paginated Post 6')
+            ->assertDontSee('Homepage Pagination Draft')
+            ->assertDontSee('Homepage Pagination Future Post')
+            ->assertSee('page=1', false);
+    }
+
+    public function test_homepage_shows_an_empty_state_when_no_published_posts_exist(): void
+    {
+        Post::factory()->draft()->create(['title' => 'Homepage Only Draft Post']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('No articles have been published yet')
+            ->assertDontSee('Homepage Only Draft Post')
+            ->assertDontSee('page=2', false);
+    }
+
     public function test_posts_index_lists_only_published_posts(): void
     {
         Post::factory()->published()->create(['title' => 'Published Listing Article']);
