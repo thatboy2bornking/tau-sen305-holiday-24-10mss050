@@ -1,0 +1,1424 @@
+{
+  "info": {
+    "_postman_id": "7c1d4a52-9e38-4b6f-8c2a-5f0e1d9b3a64",
+    "name": "TAU-SEN305 Blog API",
+    "description": "Final TAU-SEN305 Blog API collection (Laravel 12 + php-open-source-saver/jwt-auth).\n\nHOW TO USE\n1. Start the site locally with `php artisan serve` (or the built-in server command in the README) and import this collection plus the optional environment `postman/TAU-SEN305-Blog-API.postman_environment.json`. The same collection is also committed at `docs/api_collection.json`.\n2. Run the folders in order, or use the Collection Runner: System -> Authentication -> Categories -> Posts -> Comments -> My Posts -> Session.\n3. Register generates a unique email in its pre-request script and stores the returned JWT in `jwt_token`. Login chains to that new account, so the full run works on any seeded database. To sign in as an existing user instead, edit the `login_email` and `login_password` variables and run Login directly.\n4. No secrets are stored here: the environment only contains example / local seeded demo values. `jwt_token` is captured at runtime.\n\nFINAL ROUTES USED HERE\nPublic post detail is `GET /api/v1/posts/{id}` and comment creation is `POST /api/v1/posts/{id}/comments`, both using the numeric post id. Comment deletion is `DELETE /api/v1/comments/{id}` and is allowed only for the comment author. The separate slug compatibility paths `/api/v1/posts/slug/{slug}` and `/api/v1/posts/slug/{slug}/comments` remain available but are not needed by the collection.\n\nAUTHENTICATION\nProtected requests use the collection-level Bearer auth with `{{jwt_token}}`. Register, Login and Health override it with No Auth. Tokens are valid for 60 minutes by default. Refresh Token blacklists the old token and issues a new one; Logout blacklists the current token.\n\nRESPONSE FORMAT\nSuccessful responses wrap data in `data` and use standard Laravel pagination `meta`/`links` for lists. Errors return JSON: 401 unauthenticated/invalid or logged-out token, 403 not the owner, 404 missing or non-public post, 422 validation errors, 429 rate limited.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "current_user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "category_slug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "category_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "category_published_count",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "post_slug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "post_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "my_post_slug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "comment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "search_term",
+      "value": "Laravel",
+      "type": "string"
+    },
+    {
+      "key": "register_name",
+      "value": "API Tester",
+      "type": "string"
+    },
+    {
+      "key": "register_email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "register_password",
+      "value": "Password123",
+      "type": "string"
+    },
+    {
+      "key": "login_email",
+      "value": "adaeze.okafor@example.com",
+      "type": "string"
+    },
+    {
+      "key": "login_password",
+      "value": "password",
+      "type": "string"
+    },
+    {
+      "key": "comment_body",
+      "value": "This is a test comment posted from the Postman collection.",
+      "type": "string"
+    },
+    {
+      "key": "post_title",
+      "value": "Postman Test Post",
+      "type": "string"
+    },
+    {
+      "key": "post_body",
+      "value": "This is a test post body created from the Postman collection. It is long enough to pass validation.",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "description": "Health check kept unchanged from Session 1.",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Health payload is unchanged', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.all.keys('application', 'status');",
+                  "  pm.expect(body.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Public GET /api/health. Confirms that the base URL is correct before running the authenticated folders."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "description": "Public register/login and JWT-protected me/refresh. Register generates a unique email and stores the JWT; Login uses (or chains to) the login_* variables.",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "// A fresh email keeps the request repeatable without duplicate-email errors.",
+                  "setVar('register_email', 'api.tester+' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 201 Created', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns a three-part bearer token with expiry metadata', () => {",
+                  "  pm.expect(body.data.token).to.be.a('string');",
+                  "  pm.expect(body.data.token.split('.')).to.have.lengthOf(3);",
+                  "  pm.expect(body.data.token_type).to.eql('bearer');",
+                  "  pm.expect(body.data.expires_in).to.be.a('number');",
+                  "  pm.expect(body.data.expires_at).to.be.a('string');",
+                  "});",
+                  "",
+                  "pm.test('Returns only safe user fields', () => {",
+                  "  pm.expect(body.data.user).to.have.all.keys('id', 'name', 'email', 'email_verified_at', 'created_at');",
+                  "  pm.expect(body.data.user.email).to.eql(pm.variables.get('register_email'));",
+                  "  pm.expect(body.data.user.name).to.eql(pm.variables.get('register_name'));",
+                  "});",
+                  "",
+                  "pm.test('Never exposes password hash or remember token', () => {",
+                  "  pm.expect(pm.response.text()).to.not.include('password');",
+                  "  pm.expect(pm.response.text()).to.not.include('remember_token');",
+                  "});",
+                  "",
+                  "setVar('jwt_token', body.data.token);",
+                  "setVar('current_user_id', body.data.user.id);",
+                  "// Chain this new account into Login so the whole collection can run in order.",
+                  "setVar('login_email', body.data.user.email);",
+                  "setVar('login_password', pm.variables.get('register_password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{register_name}}\",\n  \"email\": \"{{register_email}}\",\n  \"password\": \"{{register_password}}\",\n  \"password_confirmation\": \"{{register_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Public POST /api/v1/auth/register. Uses the same name/email/password rules as the website's registration form (password needs letters and numbers, minimum 8 characters, confirmed). Returns 201 with a JWT. Rate limited to 10 requests per minute per IP (429)."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns a three-part bearer token with expiry metadata', () => {",
+                  "  pm.expect(body.data.token).to.be.a('string');",
+                  "  pm.expect(body.data.token.split('.')).to.have.lengthOf(3);",
+                  "  pm.expect(body.data.token_type).to.eql('bearer');",
+                  "  pm.expect(body.data.expires_in).to.be.a('number');",
+                  "  pm.expect(body.data.expires_at).to.be.a('string');",
+                  "});",
+                  "",
+                  "pm.test('Returns the signed-in user without sensitive fields', () => {",
+                  "  pm.expect(body.data.user.email).to.eql(pm.variables.get('login_email'));",
+                  "  pm.expect(body.data.user).to.not.have.property('password');",
+                  "  pm.expect(body.data.user).to.not.have.property('remember_token');",
+                  "});",
+                  "",
+                  "pm.test('Response does not echo the password', () => {",
+                  "  pm.expect(pm.response.text()).to.not.include(pm.variables.get('login_password'));",
+                  "});",
+                  "",
+                  "// Save the new token for every protected request that follows.",
+                  "setVar('jwt_token', body.data.token);",
+                  "setVar('current_user_id', body.data.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{login_email}}\",\n  \"password\": \"{{login_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public POST /api/v1/auth/login. After Register, login_email/login_password point at the freshly registered account; to sign in as an existing user instead, set those variables (the template defaults to the local seeded demo author). Wrong credentials always return the same generic 401 message. Five failed attempts for the same email + IP within a minute return 429; the route is also capped at 20 requests per minute per IP."
+          }
+        },
+        {
+          "name": "Get Current User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns the authenticated user with safe fields only', () => {",
+                  "  pm.expect(body.data).to.have.all.keys('id', 'name', 'email', 'email_verified_at', 'created_at');",
+                  "  pm.expect(String(body.data.id)).to.eql(String(pm.variables.get('current_user_id')));",
+                  "  pm.expect(body.data.email).to.eql(pm.variables.get('login_email'));",
+                  "});",
+                  "",
+                  "pm.test('Never exposes password hash or remember token', () => {",
+                  "  pm.expect(pm.response.text()).to.not.include('password');",
+                  "  pm.expect(pm.response.text()).to.not.include('remember_token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Protected GET /api/v1/auth/me. Requires `Authorization: Bearer {{jwt_token}}` (sent automatically by the collection-level Bearer auth). Returns 200 with the token owner's safe account details, or 401 when the token is missing, invalid, expired, refreshed or logged out."
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "const previousToken = pm.variables.get('jwt_token');",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns a different three-part JWT', () => {",
+                  "  pm.expect(body.data.token).to.be.a('string');",
+                  "  pm.expect(body.data.token.split('.')).to.have.lengthOf(3);",
+                  "  pm.expect(body.data.token).to.not.eql(previousToken);",
+                  "  pm.expect(body.data.token_type).to.eql('bearer');",
+                  "});",
+                  "",
+                  "pm.test('Returns the same user without sensitive fields', () => {",
+                  "  pm.expect(String(body.data.user.id)).to.eql(String(pm.variables.get('current_user_id')));",
+                  "  pm.expect(body.data.user).to.not.have.property('password');",
+                  "  pm.expect(body.data.user).to.not.have.property('remember_token');",
+                  "});",
+                  "",
+                  "// Replace the stored token; the package blacklists the old one immediately.",
+                  "setVar('jwt_token', body.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Protected POST /api/v1/auth/refresh. Following php-open-source-saver/jwt-auth behaviour, the current token is blacklisted and a brand-new token is returned; the old token is rejected immediately afterwards (401). The script stores the new token so later requests keep working."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "description": "Public category catalogue. List Categories stores the category_slug, category_id and category_published_count used by later requests.",
+      "item": [
+        {
+          "name": "List Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns categories with published post counts', () => {",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.length).to.be.above(0);",
+                  "  body.data.forEach((category) => {",
+                  "    pm.expect(category).to.have.property('slug');",
+                  "    pm.expect(category).to.have.property('name');",
+                  "    pm.expect(category).to.have.property('published_posts_count');",
+                  "  });",
+                  "});",
+                  "",
+                  "// Prefer a category that actually has published posts for the follow-up requests.",
+                  "const chosen = body.data.find((category) => category.published_posts_count > 0) || body.data[0];",
+                  "setVar('category_slug', chosen.slug);",
+                  "setVar('category_id', chosen.id);",
+                  "setVar('category_published_count', chosen.published_posts_count);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            },
+            "description": "Public GET /api/v1/categories. Returns every category sorted by name, each with published_posts_count (drafts and future-scheduled posts are not counted). Captures category_slug, category_id and category_published_count for the requests below."
+          }
+        },
+        {
+          "name": "View Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns the requested category with paginated published posts', () => {",
+                  "  pm.expect(body.data.slug).to.eql(pm.variables.get('category_slug'));",
+                  "  pm.expect(body.data.posts).to.be.an('array');",
+                  "  pm.expect(body.meta).to.have.property('current_page');",
+                  "  pm.expect(body.meta).to.have.property('last_page');",
+                  "  pm.expect(body.meta.per_page).to.eql(5);",
+                  "  pm.expect(body.meta.total).to.eql(body.data.published_posts_count);",
+                  "  pm.expect(body.links).to.have.property('first');",
+                  "});",
+                  "",
+                  "pm.test('Only published posts are listed', () => {",
+                  "  body.data.posts.forEach((post) => {",
+                  "    pm.expect(post.status).to.eql('published');",
+                  "  });",
+                  "});",
+                  "",
+                  "// Remember the newest published post in this category for View Post.",
+                  "if (body.data.posts.length > 0) {",
+                  "  setVar('post_id', body.data.posts[0].id);\n  setVar('post_slug', body.data.posts[0].slug);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/categories/{{category_slug}}?per_page=5&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "{{category_slug}}"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "5"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Public GET /api/v1/categories/{slug}?per_page=5&page=1. Returns the category, its published post count, and a page of its published posts (drafts and future posts are excluded). Pagination meta and links sit at the top level of the response. per_page accepts 1-50. Every listed post receives a nested category summary (id, name, slug) but no body. Captures post_id and post_slug from the newest result for the later ID-based requests."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Posts",
+      "description": "Public published-posts catalogue. List Posts captures post_id and post_slug (latest published post); View Post is the required ID-based detail route.",
+      "item": [
+        {
+          "name": "List Posts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns paginated published post summaries', () => {",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.meta).to.have.property('current_page');",
+                  "  pm.expect(body.meta).to.have.property('last_page');",
+                  "  pm.expect(body.meta.per_page).to.eql(5);",
+                  "  pm.expect(body.links).to.have.property('first');",
+                  "  body.data.forEach((post) => {",
+                  "    pm.expect(post.status).to.eql('published');",
+                  "    pm.expect(post).to.not.have.property('body');",
+                  "    pm.expect(post).to.have.property('excerpt');",
+                  "    pm.expect(post).to.have.property('comments_count');",
+                  "    pm.expect(Object.keys(post.author).sort()).to.eql(['id', 'name']);",
+                  "  });",
+                  "});",
+                  "",
+                  "// Remember the newest published post for View Post and Create Comment.",
+                  "if (body.data.length > 0) {",
+                  "  setVar('post_id', body.data[0].id);\n  setVar('post_slug', body.data[0].slug);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts?per_page=5&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "5"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Public GET /api/v1/posts?per_page=5&page=1. Returns published post summaries ordered newest published first, with pagination meta/links. Only published posts whose published_at is not in the future are visible. per_page accepts 1-50 (default 10); invalid values return 422. Captures post_id and post_slug from the first result; View Post and Create Comment use the numeric post_id."
+          }
+        },
+        {
+          "name": "Search Posts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns a paginated result set for the search term', () => {",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.meta).to.have.property('total');",
+                  "  pm.expect(body.meta.per_page).to.eql(10);",
+                  "});",
+                  "",
+                  "pm.test('Search results never include drafts or scheduled posts', () => {",
+                  "  body.data.forEach((post) => {",
+                  "    pm.expect(post.status).to.eql('published');",
+                  "    pm.expect(post).to.not.have.property('body');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts?search={{search_term}}&per_page=10&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{search_term}}"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Public GET /api/v1/posts?search={term}. Matches published posts whose title or body contains the search text (LIKE wildcards are escaped). Change the search_term variable (default: Laravel) to try other terms. The search term may be at most 100 characters (422)."
+          }
+        },
+        {
+          "name": "Filter Posts by Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Every result belongs to the requested category', () => {",
+                  "  const expected = String(pm.variables.get('category_slug'));",
+                  "  body.data.forEach((post) => {",
+                  "    pm.expect(post.category.slug).to.eql(expected);",
+                  "    pm.expect(post.status).to.eql('published');",
+                  "  });",
+                  "});",
+                  "",
+                  "pm.test('Total matches the category published post count', () => {",
+                  "  const expectedTotal = pm.variables.get('category_published_count');",
+                  "  if (expectedTotal !== undefined && expectedTotal !== '') {",
+                  "    pm.expect(body.meta.total).to.eql(Number(expectedTotal));",
+                  "  }",
+                  "  pm.expect(body.meta.total).to.be.at.least(body.data.length);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts?category={{category_slug}}&per_page=10&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "{{category_slug}}"
+                },
+                {
+                  "key": "per_page",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Public GET /api/v1/posts?category={slug}. Filters published posts by category slug; an unknown slug returns an empty list with 200. Combine with search and pagination, e.g. ?category=technology&search=laravel&per_page=5&page=1."
+          }
+        },
+        {
+          "name": "View Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns a published post with body, author, category and comments', () => {",
+                  "  pm.expect(String(body.data.id)).to.eql(String(pm.variables.get('post_id')));\n  pm.expect(body.data.slug).to.eql(pm.variables.get('post_slug'));",
+                  "  pm.expect(body.data.status).to.eql('published');",
+                  "  pm.expect(body.data.is_public).to.eql(true);",
+                  "  pm.expect(body.data.body).to.be.a('string');",
+                  "  pm.expect(body.data.reading_time).to.be.a('number');",
+                  "  pm.expect(body.data.published_at).to.be.a('string');",
+                  "  pm.expect(Object.keys(body.data.author).sort()).to.eql(['id', 'name']);",
+                  "  pm.expect(body.data.category).to.have.property('slug');",
+                  "  pm.expect(body.data.comments).to.be.an('array');",
+                  "  pm.expect(body.data.comments_count).to.eql(body.data.comments.length);",
+                  "});",
+                  "",
+                  "pm.test('Comment authors never include email or account fields', () => {",
+                  "  body.data.comments.forEach((comment) => {",
+                  "    pm.expect(Object.keys(comment.author).sort()).to.eql(['id', 'name']);",
+                  "    pm.expect(comment).to.not.have.property('user_id');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts/{{post_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts",
+                "{{post_id}}"
+              ]
+            },
+            "description": "Public GET /api/v1/posts/{id}. Uses the numeric post ID captured from List Posts. Returns the published post's body, reading_time, author (id + name only), category summary, publication date, comments_count and comments (oldest first). Drafts, future-scheduled posts and unknown/missing IDs return 404 JSON. The legacy slug alias remains at /api/v1/posts/slug/{slug}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comments",
+      "description": "Authenticated commenting on published posts using post IDs. Create Comment stores comment_id; Delete Comment removes the caller's own comment and verifies the post detail refreshes.",
+      "item": [
+        {
+          "name": "Create Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 201 Created', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns the saved comment in safe JSON', () => {",
+                  "  pm.expect(body.data).to.have.all.keys('id', 'body', 'author', 'created_at', 'updated_at');",
+                  "  pm.expect(body.data.body).to.eql(pm.variables.get('comment_body'));",
+                  "  pm.expect(Object.keys(body.data.author).sort()).to.eql(['id', 'name']);",
+                  "  pm.expect(String(body.data.author.id)).to.eql(String(pm.variables.get('current_user_id')));",
+                  "});",
+                  "",
+                  "pm.test('Response never exposes internal ids, emails or hashes', () => {",
+                  "  pm.expect(pm.response.text()).to.not.include('user_id');",
+                  "  pm.expect(pm.response.text()).to.not.include('post_id');",
+                  "  pm.expect(pm.response.text()).to.not.include('password');",
+                  "  pm.expect(pm.response.text()).to.not.include('remember_token');",
+                  "});",
+                  "",
+                  "setVar('comment_id', body.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"{{comment_body}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts/{{post_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts",
+                "{{post_id}}",
+                "comments"
+              ]
+            },
+            "description": "Protected POST /api/v1/posts/{id}/comments. Uses the numeric post ID captured from List Posts. The author is taken from the JWT (any user_id or post_id in the body is ignored). The body must be 2-1000 characters; whitespace-only input fails validation with 422. Comments are accepted only on published posts; drafts and future posts return 404. The script stores the new comment_id for Delete Comment. The legacy slug alias remains at /api/v1/posts/slug/{slug}/comments."
+          }
+        },
+        {
+          "name": "Delete Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "const deletedId = pm.variables.get('comment_id');",
+                  "",
+                  "pm.test('Status is 204 No Content', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('Response body is empty', () => {",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "",
+                  "pm.test('Deleted comment no longer appears on the public post detail', (done) => {",
+                  "  pm.sendRequest({",
+                  "    url: pm.variables.get('base_url') + '/api/v1/posts/' + pm.variables.get('post_id'),",
+                  "    method: 'GET',",
+                  "    header: { Accept: 'application/json' }",
+                  "  }, (error, response) => {",
+                  "    if (error) {",
+                  "      return done(error);",
+                  "    }",
+                  "    pm.expect(response.code).to.eql(200);",
+                  "    const body = response.json();",
+                  "    pm.expect(body.data.comments.map((comment) => String(comment.id))).to.not.include(String(deletedId));",
+                  "    pm.expect(body.data.comments_count).to.eql(body.data.comments.length);",
+                  "    done();",
+                  "  });",
+                  "});",
+                  "",
+                  "setVar('comment_id', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/comments/{{comment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "comments",
+                "{{comment_id}}"
+              ]
+            },
+            "description": "Protected DELETE /api/v1/comments/{id}. Deletes the authenticated user's own comment and returns 204 with an empty body. Another user's comment returns 403; a missing or already-deleted comment returns 404; no/invalid/logged-out JWT returns 401. The script clears comment_id and verifies via GET /api/v1/posts/{post_id} that the comment is gone and comments_count matches."
+          }
+        }
+      ]
+    },
+    {
+      "name": "My Posts",
+      "description": "JWT-protected author endpoints. Create Post stores post_id and my_post_slug for Update Post and Delete Post.",
+      "item": [
+        {
+          "name": "My Posts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Returns only the signed-in user\\'s posts', () => {",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.meta).to.have.property('total');",
+                  "  pm.expect(body.links).to.have.property('first');",
+                  "  body.data.forEach((post) => {",
+                  "    pm.expect(String(post.author.id)).to.eql(String(pm.variables.get('current_user_id')));",
+                  "    pm.expect(post).to.not.have.property('body');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/my/posts?per_page=10&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "my",
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Protected GET /api/v1/my/posts. Lists only the authenticated user's own posts, including their drafts and scheduled posts, newest updated first. Other users' drafts are never returned. Supports per_page (1-50) and page; returns 401 without a valid token."
+          }
+        },
+        {
+          "name": "Create Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 201 Created', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Creates a published post owned by the token user', () => {",
+                  "  pm.expect(body.data.title).to.eql(pm.variables.get('post_title'));",
+                  "  pm.expect(body.data.status).to.eql('published');",
+                  "  pm.expect(body.data.is_public).to.eql(true);",
+                  "  pm.expect(body.data.published_at).to.be.a('string');",
+                  "  pm.expect(body.data.body).to.eql(pm.variables.get('post_body'));",
+                  "  pm.expect(body.data.slug).to.be.a('string');",
+                  "  pm.expect(String(body.data.author.id)).to.eql(String(pm.variables.get('current_user_id')));",
+                  "  pm.expect(Object.keys(body.data.author).sort()).to.eql(['id', 'name']);",
+                  "  pm.expect(String(body.data.category.id)).to.eql(String(pm.variables.get('category_id')));",
+                  "});",
+                  "",
+                  "setVar('post_id', body.data.id);",
+                  "setVar('my_post_slug', body.data.slug);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{post_title}}\",\n  \"category_id\": \"{{category_id}}\",\n  \"body\": \"{{post_body}}\",\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts"
+              ]
+            },
+            "description": "Protected POST /api/v1/posts. The author always comes from the JWT and the slug is generated by the server; any user_id or slug sent in the body is ignored. Requires title, an existing category_id, a body (10-50000 characters) and status (draft or published). Optional published_at lets you back-date or future-schedule a published post; drafts always store a null published_at. Validation errors return 422. The script stores post_id and my_post_slug."
+          }
+        },
+        {
+          "name": "Update Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Updates the post while keeping the original author', () => {",
+                  "  pm.expect(body.data.title).to.eql(pm.variables.get('post_title') + ' (Updated)');",
+                  "  pm.expect(body.data.body).to.include('updated through the Postman collection');",
+                  "  pm.expect(body.data.status).to.eql('published');",
+                  "  pm.expect(body.data.slug).to.be.a('string');",
+                  "  pm.expect(String(body.data.author.id)).to.eql(String(pm.variables.get('current_user_id')));",
+                  "});",
+                  "",
+                  "setVar('my_post_slug', body.data.slug);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{post_title}} (Updated)\",\n  \"category_id\": \"{{category_id}}\",\n  \"body\": \"{{post_body}} This post was updated through the Postman collection.\",\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts/{{post_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts",
+                "{{post_id}}"
+              ]
+            },
+            "description": "Protected PUT /api/v1/posts/{id}. PUT replaces the full content representation, so title, category_id, body and status are all required (a partial PUT returns 422; use PATCH for partial updates). Changing the title regenerates a unique slug; the author cannot be changed. Updating another user's post returns 403. The script refreshes my_post_slug."
+          }
+        },
+        {
+          "name": "Delete Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "const createdId = pm.variables.get('post_id');",
+                  "",
+                  "pm.test('Status is 204 No Content', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('Response body is empty', () => {",
+                  "  pm.expect(pm.response.text()).to.eql('');",
+                  "});",
+                  "",
+                  "pm.test('Deleted post is no longer publicly available', (done) => {",
+                  "  pm.sendRequest({",
+                  "    url: pm.variables.get('base_url') + '/api/v1/posts/' + createdId,",
+                  "    method: 'GET',",
+                  "    header: { Accept: 'application/json' }",
+                  "  }, (error, response) => {",
+                  "    if (error) {",
+                  "      return done(error);",
+                  "    }",
+                  "    pm.expect(response.code).to.eql(404);",
+                  "    done();",
+                  "  });",
+                  "});",
+                  "",
+                  "setVar('post_id', '');\nsetVar('post_slug', '');",
+                  "setVar('my_post_slug', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/posts/{{post_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "posts",
+                "{{post_id}}"
+              ]
+            },
+            "description": "Protected DELETE /api/v1/posts/{id}. Deletes the authenticated user's own post and its comments (database cascade) and returns 204 with an empty body. Deleting another user's post returns 403; a missing post returns 404. The script verifies GET /api/v1/posts/{id} now returns 404 and clears post_id, post_slug and my_post_slug."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Session",
+      "description": "Invalidate the current token when you are finished.",
+      "item": [
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  pm.collectionVariables.set(key, value);",
+                  "  if (pm.environment.name) {",
+                  "    pm.environment.set(key, value);",
+                  "  }",
+                  "};",
+                  "",
+                  "const oldToken = pm.variables.get('jwt_token');",
+                  "",
+                  "pm.test('Status is 200 OK', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Returns the logged-out message', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.message).to.eql('You have been logged out.');",
+                  "});",
+                  "",
+                  "pm.test('Logged-out token is rejected by protected endpoints', (done) => {",
+                  "  pm.sendRequest({",
+                  "    url: pm.variables.get('base_url') + '/api/v1/auth/me',",
+                  "    method: 'GET',",
+                  "    header: { Accept: 'application/json', Authorization: 'Bearer ' + oldToken }",
+                  "  }, (error, response) => {",
+                  "    if (error) {",
+                  "      return done(error);",
+                  "    }",
+                  "    pm.expect(response.code).to.eql(401);",
+                  "    done();",
+                  "  });",
+                  "});",
+                  "",
+                  "// The token is now blacklisted; remove it so it is not reused accidentally.",
+                  "setVar('jwt_token', '');",
+                  "setVar('current_user_id', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Protected POST /api/v1/auth/logout. Blacklists the current JWT so it can no longer be used (only this token is affected; other tokens issued to the same user stay valid until they expire, are refreshed or are logged out). Returns 200 with a message. The script verifies that GET /api/v1/auth/me now returns 401 with the old token and clears jwt_token."
+          }
+        }
+      ]
+    }
+  ]
+}
